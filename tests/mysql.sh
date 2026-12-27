@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MySQL and MariaDB panels: in containers and on the host itself
 cd "$(dirname "$0")" || exit 1; . ./lib.sh
-start_mock
+install -m 755 ../lalash-backup.sh $LB; start_mock
 P='p@s"s/w:1%#'; E='p%40s%22s%2Fw%3A1%25%23'
 wait_db() { for _ in $(seq 90); do docker exec -e MYSQL_PWD="$2" "$1" "$3" -h127.0.0.1 -uroot -e 'select 1' >/dev/null 2>&1 && return; sleep 1; done; docker logs "$1" | tail; exit 1; }
 compose() { # folder image port extra_env

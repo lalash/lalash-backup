@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PostgreSQL panels: PasarGuard, Remnawave, and TimescaleDB
 cd "$(dirname "$0")" || exit 1; . ./lib.sh
-start_mock
+install -m 755 ../lalash-backup.sh $LB; start_mock
 compose() { mkdir -p "$1"; printf 'services:\n  %s:\n    image: %s\n    environment: {POSTGRES_USER: %s, POSTGRES_PASSWORD: pgpw, POSTGRES_DB: %s}\n%s' "$2" "$3" "$4" "$5" "${6:-}" >"$1/docker-compose.yml"; (cd "$1" && docker compose up -d); }
 compose /opt/pasarguard timescaledb postgres:17 pg pasarguard '    ports: ["127.0.0.1:15432:5432"]
 ' & compose /opt/remnawave remnawave-db postgres:17 rw remna & compose /opt/ts db timescale/timescaledb:latest-pg17 pg pasarguard '    ports: ["127.0.0.1:25432:5432"]
