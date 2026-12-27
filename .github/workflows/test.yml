@@ -1,0 +1,19 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n lalash-backup.sh && shellcheck -S warning -e SC2034 lalash-backup.sh && shellcheck -S warning -e SC1010,SC2034,SC2115 tests/*.sh
+  panels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [mysql, postgres, files, platforms]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo pip install --break-system-packages -q aiosmtpd
+      - run: sudo bash tests/${{ matrix.suite }}.sh
