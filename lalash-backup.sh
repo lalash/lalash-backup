@@ -146,7 +146,13 @@ load_conf() {
 conf_names() { local f; for f in "$LB_ETC"/*.conf; do [ -f "$f" ] && basename "$f" .conf; done; return 0; }
 
 # --------------------------------------------------------------------- cron ---
-cron_without() { crontab -l 2>/dev/null | grep -vE "# lalash-backup:$1\$" || true; }
+# A crontab that cannot be read is an error, not an empty one: otherwise other jobs would be lost.
+cron_read() {
+  local out
+  if out=$(crontab -l 2>&1); then [ -z "$out" ] || printf '%s\n' "$out"
+  else [[ "$out" == *"no crontab"* ]]; fi
+}
+cron_without() { local all; all=$(cron_read) || return 1; grep -vE "# lalash-backup:$1\$" <<<"$all" | grep -v '^$' || true; }
 
 # Minutes -> cron fields. Intervals cron cannot express run every minute and are filtered by --every.
 cron_fields() {
@@ -158,12 +164,13 @@ cron_fields() {
 }
 
 install_cron() {
-  local fields gate='' first=full
+  local fields gate='' first=full others
+  others=$(cron_without "$REMARK") || return 1
   [ -n "$FULL_EVERY" ] && first=light
   fields=$(cron_fields "$EVERY")
   [ "$fields" = "* * * * *" ] && [ "$EVERY" -ne 1 ] && gate=" --every $EVERY"
   {
-    cron_without "$REMARK"
+    [ -z "$others" ] || printf '%s\n' "$others"
     echo "$fields $LB_BIN run $REMARK $first$gate >/dev/null 2>&1 # lalash-backup:$REMARK"
     if [ "$FULL_EVERY" = 24 ]; then echo "7 1 * * * $LB_BIN run $REMARK full >/dev/null 2>&1 # lalash-backup:$REMARK"
     elif [ -n "$FULL_EVERY" ]; then echo "7 */$FULL_EVERY * * * $LB_BIN run $REMARK full >/dev/null 2>&1 # lalash-backup:$REMARK"; fi
@@ -944,7 +951,9 @@ run_all() {
 
 remove_backup() {
   [ -f "$LB_ETC/$1.conf" ] || die "There is no backup named '$1'."
-  cron_without "$1" | crontab -
+  local others
+  others=$(cron_without "$1") || die "The crontab could not be read, nothing was removed."
+  printf '%s\n' "$others" | crontab -
   rm -f "$LB_ETC/$1.conf" "$LB_VAR/locks/$1".*
   good "Removed: $1"
 }

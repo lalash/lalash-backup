@@ -67,6 +67,8 @@ echo "== manage"
 has "status" "$($LB status)" "xui1  X-ui -> telegram"
 (crontab -l; echo '5 5 * * * /root/mine.sh'; echo '*/5 * * * * /root/_x_backuper_script.sh') | crontab -
 r=$(wizard 1 old1 60 1 '' done 1 $TOKEN 5 '' '' y '' 4); has "old script found" "$r" "still scheduled"; has "old script off" "$(crontab -l)" "# disabled by lalash-backup: */5 * * * * /root/_x_backuper_script.sh"
+printf '#!/bin/sh\n[ "$1" = -l ] && { echo "cannot open"; exit 1; }\nexec /usr/bin/crontab "$@"\n' >/usr/local/sbin/crontab; chmod +x /usr/local/sbin/crontab
+$LB remove xui1 >/dev/null 2>&1; rm /usr/local/sbin/crontab; hash -r; has "unreadable crontab is not emptied" "$(crontab -l)" "/root/mine.sh"
 $LB remove xui1 >/dev/null; hasnt "removed from cron" "$(crontab -l)" "lalash-backup:xui1"; r=$(wizard 2 y '' 4); hasnt "all removed" "$(crontab -l)" "/dev/null 2>&1 # lalash-backup:"
 has "other cron jobs stay" "$(crontab -l)" "/root/mine.sh"; eq "no settings left" "$(ls /etc/lalash-backup | wc -l)" 0; $LB uninstall >/dev/null 2>&1; check "uninstalled" test ! -e $LB
 finish

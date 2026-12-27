@@ -30,7 +30,7 @@ In PasarGuard, Marzban, Marzneshin and Rebecca, most of the database is hourly u
 - 🟢 **Light backup:** users, traffic, expiry dates, admins, nodes and settings, without that history. Small and quick, so it can be sent every few minutes.
 - 🔵 **Full backup:** everything, every few hours.
 
-On a real panel with about 9,000 users, the light backup was about 8 MB and the full one about 300 MB. TimescaleDB stores this table differently, so there every backup is a full one.
+On a real panel, the light backup was about 8 MB and the full one about 300 MB. TimescaleDB stores this table differently, so there every backup is a full one.
 
 ## Why it is safer
 
