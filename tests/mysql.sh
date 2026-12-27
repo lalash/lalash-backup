@@ -11,9 +11,9 @@ fill() { # container client database
 CREATE DATABASE $3; CREATE USER 'panel'@'%' IDENTIFIED BY '$P'; GRANT ALL ON $3.* TO 'panel'@'%'; USE $3;
 CREATE TABLE users(id int primary key auto_increment, username varchar(50), note text) DEFAULT CHARSET=utf8mb4; INSERT INTO users(username,note) VALUES('ali','سلام 🎁'),('b','x'),('c','y');
 CREATE TABLE node_user_usages(id int primary key auto_increment, user_id int, d varchar(200), foreign key(user_id) references users(id));
-INSERT INTO node_user_usages(user_id,d) VALUES(1,md5(rand())),(2,md5(rand()));
+INSERT INTO node_user_usages(user_id,d) VALUES(1,sha2(rand(),256)),(2,sha2(rand(),256));
 Q
-  for _ in $(seq "${4:-10}"); do docker exec -e MYSQL_PWD=rootpw "$1" "$2" -uroot "$3" -e "INSERT INTO node_user_usages(user_id,d) SELECT user_id,concat(md5(rand()),md5(rand()),md5(rand()),md5(rand())) FROM node_user_usages"; done; }
+  for _ in $(seq "${4:-10}"); do docker exec -e MYSQL_PWD=rootpw "$1" "$2" -uroot "$3" -e "INSERT INTO node_user_usages(user_id,d) SELECT user_id,concat(sha2(rand(),256),sha2(rand(),256)) FROM node_user_usages"; done; }
 q() { docker exec -e MYSQL_PWD=rootpw "$1" "$2" -uroot -N -B "$3" --default-character-set=utf8mb4 -e "$4" 2>/dev/null; }
 restore() { # container client dump
   q "$1" "$2" '' "DROP DATABASE IF EXISTS back; CREATE DATABASE back" ; docker exec -i -e MYSQL_PWD=rootpw "$1" "$2" -uroot back <"$3"; }
