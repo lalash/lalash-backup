@@ -7,7 +7,7 @@ wait_db() { for _ in $(seq 90); do docker exec -e MYSQL_PWD="$2" "$1" "$3" -h127
 compose() { # folder image port extra_env
   mkdir -p "$1"; printf 'services:\n  db:\n    image: %s\n    environment:\n      MYSQL_ROOT_PASSWORD: rootpw\n      MARIADB_ROOT_PASSWORD: rootpw\n%s    ports: ["127.0.0.1:%s:3306"]\n' "$2" "${4:-}" "$3" >"$1/docker-compose.yml"; }
 fill() { # container client database
-  docker exec -i -e MYSQL_PWD=rootpw "$1" "$2" -uroot <<Q
+  docker exec -i -e MYSQL_PWD=rootpw "$1" "$2" -uroot --default-character-set=utf8mb4 <<Q
 CREATE DATABASE $3; CREATE USER 'panel'@'%' IDENTIFIED BY '$P'; GRANT ALL ON $3.* TO 'panel'@'%'; USE $3;
 CREATE TABLE users(id int primary key auto_increment, username varchar(50), note text) DEFAULT CHARSET=utf8mb4; INSERT INTO users(username,note) VALUES('ali','سلام 🎁'),('b','x'),('c','y');
 CREATE TABLE node_user_usages(id int primary key auto_increment, user_id int, d varchar(200), foreign key(user_id) references users(id));
@@ -22,9 +22,10 @@ compose /opt/marzban mysql:lts 13306; mkdir -p /var/lib/marzban/mysql; echo raw 
 printf 'X = "1"\n#SQLALCHEMY_DATABASE_URL = "sqlite:///db"\nSQLALCHEMY_DATABASE_URL = "mysql+pymysql://panel:%s@127.0.0.1:13306/marzban"\nMYSQL_ROOT_PASSWORD = rootpw\n' "$E" >/opt/marzban/.env
 compose /etc/opt/marzneshin mariadb:11 23306 "      MARIADB_DATABASE: marzneshin
 "; mkdir -p /var/lib/marzneshin; echo '{}' >/var/lib/marzneshin/x.json
-(cd /opt/marzban && docker compose up -d -q --quiet-pull 2>/dev/null || docker compose up -d) & (cd /etc/opt/marzneshin && docker compose up -d) & wait %2 %3
+(cd /opt/marzban && docker compose up -d) & a=$!; (cd /etc/opt/marzneshin && docker compose up -d) & wait $a $!
 M=marzban-db-1 N=marzneshin-db-1; wait_db $M rootpw mysql; wait_db $N rootpw mariadb; sleep 3
-fill $M mysql marzban 19 & docker exec -i -e MYSQL_PWD=rootpw $N mariadb -uroot marzneshin <<<"CREATE TABLE users(id int); INSERT INTO users VALUES(1),(2); CREATE TABLE node_user_usages(id int); INSERT INTO node_user_usages VALUES(1);" & wait %4 %5
+docker exec -i -e MYSQL_PWD=rootpw $N mariadb -uroot marzneshin <<<"CREATE TABLE users(id int); INSERT INTO users VALUES(1),(2); CREATE TABLE node_user_usages(id int); INSERT INTO node_user_usages VALUES(1);"
+fill $M mysql marzban 19; echo "history rows: $(q $M mysql marzban 'select count(*) from node_user_usages')"
 q $M mysql '' "CREATE DATABASE marzhelp; CREATE TABLE marzhelp.t(id int); INSERT INTO marzhelp.t VALUES(7)"
 
 echo "== Marzban, MySQL in a container, light + full"
